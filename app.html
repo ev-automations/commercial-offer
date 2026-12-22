@@ -2117,6 +2117,16 @@ function logKp(mode){
     d.unit=KP.map(k=>NAME_IN_PRICES[k.obj]+" "+(k.unit||k.room)+(SHARE_LBL[k.share]?" "+SHARE_LBL[k.share]:"")).join("; ");d.share="";
     d.price=KP.reduce((a,k)=>a+toNum(k.price),0);d.months="";d.pv="";d.pay=[...new Set(KP.map(k=>k.pay==="inst"?"рассрочка "+k.months+" мес":"100%"))].join(", ")}
   api("logKP",d).catch(()=>{});
+  // условия КП — во внутренний журнал, чтобы подтягивать их в сравнительный слайд
+  try{api("cmpKpSave",{manager:d.manager,lang:st.lang,items:kpTerms()}).catch(()=>{})}catch(e){}
+}
+function kpTerms(){
+  const one=()=>{const o=snap(),inst=st.pay==="inst",obj=$("obj").value,promo=inst&&$("promo").checked&&obj!=="gl";
+    const price=toNum(o.price),dv=toNum(o.disc),eff=price-(st.discUnit==="pct"?price*dv/100:dv),{pvp}=pvOf(eff,promo);
+    return{o:obj,u:o.unit,share:SHARE_LBL[o.share]||"",pay:inst?"inst":"full",disc:dv,discE:st.discUnit!=="pct",pv:inst?Math.round(pvp*10)/10:0,
+      months:inst?Math.max(1,toNum(o.months)):0,promo,gd:toNum(o.gdfull),itc:toNum(o.itc),manual:!!o.manual,
+      cat:o.cat,area:o.area,room:o.room,floor:o.floor,price,fin:toNum(o.final)}};
+  return st.mode==="multi"&&KP.length?KP.map(k=>withItem(k,one)):[one()];
 }
 function cloneForExport(s){const c=s.cloneNode(true);c.removeAttribute("id");c.style.transform="none";return c}
 function printPdf(){
