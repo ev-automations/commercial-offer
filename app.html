@@ -195,6 +195,8 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 /* поле имени: пока пустое — подсвечено */
 .mgrbox input:placeholder-shown{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
 .summary .cards{left:82px;width:1756px}
+.summary .sumt{position:absolute;left:82px;top:72px}
+.calcslide.summary.gl .sumt{background:var(--gold)!important;color:#fff;font-family:"Brygada 1918",Georgia,serif;font-size:30px;height:52px;padding:0 40px;border-radius:50px}
 .summary .row{grid-template-columns:1fr 1fr}
 .summary .card.instc{height:150px}
 .summary .card.instc .b>div{line-height:1}
@@ -549,7 +551,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-23 14-30</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-23 14-50</span></p>
   </header>
 
   <div class="side">
@@ -914,7 +916,7 @@ const T={
   area:"площадь:",room:"номер:",floor:"этаж:",villa:"вилла:",plot:"участок:",m2:"м<sup>2</sup>",
   special:"Стоимость по спецпредложению",benefit:p=>`Ваша выгода${p?" "+p:""}`,current:"Стоимость текущая",currentShare:(x,o)=>`Стоимость текущая ${x} части ${o==="villas"?"виллы":o==="riviera"?"таунхауса":"номера"}`,growth:"Рост стоимости в год",growthV:"от 30%",final:"Стоимость по окончании строительства",
   resale:"Доход от перепродажи",hotel:"Доход от отельного управления в год",gdHotel:"Гарантированный доход от отельного управления в год",gdYear:"Гарантированный доход в год",
-  gdDuring:"Гарантированный доход на период рассрочки",gdAfter:"Гарантированный доход после полной оплаты",gd5:"Гарантированный доход за 5 лет",days:"Дни отдыха",
+  gdDuring:"Гарантированный доход на период рассрочки",gdAfter:"Гарантированный доход после полной оплаты",gd5:"Гарантированный доход за 5 лет",sumTitle:"Общий расчет",days:"Дни отдыха",
   d60:"60 дней",d60s:"Отдых в отельном номере<br>(могут быть обменены по программе RCI)",bonus:n=>`${n} ${plural(n,"день","дня","дней")} в подарок`,itc:n=>`${n} ${plural(n,"день","дня","дней")}`,itcs:"Отдых по программе ITC",
   inst:m=>`Рассрочка на ${m} ${plural(m,"месяц","месяца","месяцев")}`,equal:m=>`${m} ${plural(m,"равный ежемесячный платёж","равных ежемесячных платежа","равных ежемесячных платежей")}`,pv:p=>`Первый взнос — ${Math.round(p)}%`,monthly:"Ежемесячный платёж",monthlyFor:m=>`Ежемесячный платёж · ${m} ${plural(m,"месяц","месяца","месяцев")}`,
   pmTitle:"Условия покупки",pmTitleN:n=>`Условия покупки — вариант №${n}`,pmNow:p=>`${p}% — сейчас`,pmLater:(p,m)=>`${p}% — через ${m} ${plural(m,"месяц","месяца","месяцев")}`,
@@ -927,7 +929,7 @@ const T={
   area:"square footage:",room:"room:",floor:"floor:",villa:"villa:",plot:"land plot:",m2:"m<sup>2</sup>",
   special:"Special offer price",benefit:p=>`Your benefit${p?" "+p:""}`,current:"Current cost",currentShare:(x,o)=>`Current cost of a ${x} of the ${o==="villas"?"villa":o==="riviera"?"townhouse":"hotel unit"}`,growth:"Annual cost increase",growthV:"from 30%",final:"Cost at the end of construction",
   resale:"Resale profit",hotel:"Hotel management income (annual)",gdHotel:"Hotel management guaranteed income (annual)",gdYear:"Guaranteed income (annual)",
-  gdDuring:"Guaranteed income during the installment period (annual)",gdAfter:"Guaranteed income upon completion of the payment plan (annual)",gd5:"Guaranteed income over 5 years",days:"Complimentary vacation days",
+  gdDuring:"Guaranteed income during the installment period (annual)",gdAfter:"Guaranteed income upon completion of the payment plan (annual)",gd5:"Guaranteed income over 5 years",sumTitle:"Total calculation",days:"Complimentary vacation days",
   d60:"60 days",d60s:"Personal stay in a hotel room<br>(can be exchanged under the RCI program)",bonus:n=>`${n} bonus ${n===1?"day":"days"}`,itc:n=>`${n} days`,itcs:"ITC program vacation",
   inst:m=>`Installment ${m} months`,equal:m=>m===1?"1 payment":`${m} equal monthly payments`,pv:p=>`First installment ${Math.round(p)}%`,monthly:"Monthly payment",monthlyFor:m=>`Monthly payment · ${m} months`,
   pmTitle:"Terms of purchase",pmTitleN:n=>`Terms of purchase — Option #${n}`,pmNow:p=>`${p}% — now`,pmLater:(p,m)=>`${p}% — in ${m} months`,
@@ -1665,10 +1667,10 @@ function summaryInto(el,Ms,L){
   const dl=fmtDate($("deadline").value),badge=!!dl&&items.length<=6;
   if(badge){items.push({h:47,html:`<div class="deadline calcbadge">${goldShape("bar",1756,47)}<span>${L.untilLine(dl)}</span></div>`});gold++}
   const allGL=Ms.every(m=>m.obj==="gl"); // Grand Life: флажок справа сверху, карточки под ним
-  const TOP=allGL?176:60,AVAIL=1030-TOP,sum=items.reduce((a,b)=>a+b.h,0);
+  const TOP=176,AVAIL=1030-TOP,sum=items.reduce((a,b)=>a+b.h,0); // сверху — плашка «Общий расчёт» и логотип
   const gap=Math.max(6,Math.min(28,(AVAIL-sum)/Math.max(1,items.length-1)));
   const top=TOP+Math.max(0,(AVAIL-sum-gap*(items.length-1))/2);
-  el.innerHTML=`${allGL?logo("gl"):""}<div class="cards" style="top:${top}px;gap:${gap}px">${items.map(i=>i.html).join("")}</div>`;
+  el.innerHTML=`<div class="cat goldfill edge sumt">${L.sumTitle}</div>${allGL?logo("gl"):logo(kpObj())}<div class="cards" style="top:${top}px;gap:${gap}px">${items.map(i=>i.html).join("")}</div>`;
   el.classList.toggle("sky",Ms.every(m=>m.obj==="sky"));el.classList.toggle("gl",allGL);
   return gold;
 }
