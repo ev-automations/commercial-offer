@@ -549,7 +549,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-22 13-20</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-23 14-30</span></p>
   </header>
 
   <div class="side">
@@ -579,6 +579,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
         <ul class="kplist" id="kpList"></ul>
         <button type="button" id="addUnit" class="btn full">+ Добавить юнит</button>
         <label class="check full"><input type="checkbox" id="sameTerms" checked> Одинаковые условия оплаты для всех юнитов</label>
+        <label class="check full"><input type="checkbox" id="gd5"> «Итого»: гарантированный доход ещё и за 5 лет</label>
         <label class="check full"><input type="checkbox" id="optMode"> Сравнение вариантов покупки: «Вариант №1, №2…», без слайда «Итого»</label>
         <p class="hint">Поля ниже меняют выделенный юнит. Новый юнит копирует его условия — выберите другой номер.</p>
       </div>
@@ -913,7 +914,7 @@ const T={
   area:"площадь:",room:"номер:",floor:"этаж:",villa:"вилла:",plot:"участок:",m2:"м<sup>2</sup>",
   special:"Стоимость по спецпредложению",benefit:p=>`Ваша выгода${p?" "+p:""}`,current:"Стоимость текущая",currentShare:(x,o)=>`Стоимость текущая ${x} части ${o==="villas"?"виллы":o==="riviera"?"таунхауса":"номера"}`,growth:"Рост стоимости в год",growthV:"от 30%",final:"Стоимость по окончании строительства",
   resale:"Доход от перепродажи",hotel:"Доход от отельного управления в год",gdHotel:"Гарантированный доход от отельного управления в год",gdYear:"Гарантированный доход в год",
-  gdDuring:"Гарантированный доход на период рассрочки",gdAfter:"Гарантированный доход после полной оплаты",days:"Дни отдыха",
+  gdDuring:"Гарантированный доход на период рассрочки",gdAfter:"Гарантированный доход после полной оплаты",gd5:"Гарантированный доход за 5 лет",days:"Дни отдыха",
   d60:"60 дней",d60s:"Отдых в отельном номере<br>(могут быть обменены по программе RCI)",bonus:n=>`${n} ${plural(n,"день","дня","дней")} в подарок`,itc:n=>`${n} ${plural(n,"день","дня","дней")}`,itcs:"Отдых по программе ITC",
   inst:m=>`Рассрочка на ${m} ${plural(m,"месяц","месяца","месяцев")}`,equal:m=>`${m} ${plural(m,"равный ежемесячный платёж","равных ежемесячных платежа","равных ежемесячных платежей")}`,pv:p=>`Первый взнос — ${Math.round(p)}%`,monthly:"Ежемесячный платёж",monthlyFor:m=>`Ежемесячный платёж · ${m} ${plural(m,"месяц","месяца","месяцев")}`,
   pmTitle:"Условия покупки",pmTitleN:n=>`Условия покупки — вариант №${n}`,pmNow:p=>`${p}% — сейчас`,pmLater:(p,m)=>`${p}% — через ${m} ${plural(m,"месяц","месяца","месяцев")}`,
@@ -926,7 +927,7 @@ const T={
   area:"square footage:",room:"room:",floor:"floor:",villa:"villa:",plot:"land plot:",m2:"m<sup>2</sup>",
   special:"Special offer price",benefit:p=>`Your benefit${p?" "+p:""}`,current:"Current cost",currentShare:(x,o)=>`Current cost of a ${x} of the ${o==="villas"?"villa":o==="riviera"?"townhouse":"hotel unit"}`,growth:"Annual cost increase",growthV:"from 30%",final:"Cost at the end of construction",
   resale:"Resale profit",hotel:"Hotel management income (annual)",gdHotel:"Hotel management guaranteed income (annual)",gdYear:"Guaranteed income (annual)",
-  gdDuring:"Guaranteed income during the installment period (annual)",gdAfter:"Guaranteed income upon completion of the payment plan (annual)",days:"Complimentary vacation days",
+  gdDuring:"Guaranteed income during the installment period (annual)",gdAfter:"Guaranteed income upon completion of the payment plan (annual)",gd5:"Guaranteed income over 5 years",days:"Complimentary vacation days",
   d60:"60 days",d60s:"Personal stay in a hotel room<br>(can be exchanged under the RCI program)",bonus:n=>`${n} bonus ${n===1?"day":"days"}`,itc:n=>`${n} days`,itcs:"ITC program vacation",
   inst:m=>`Installment ${m} months`,equal:m=>m===1?"1 payment":`${m} equal monthly payments`,pv:p=>`First installment ${Math.round(p)}%`,monthly:"Monthly payment",monthlyFor:m=>`Monthly payment · ${m} months`,
   pmTitle:"Terms of purchase",pmTitleN:n=>`Terms of purchase — Option #${n}`,pmNow:p=>`${p}% — now`,pmLater:(p,m)=>`${p}% — in ${m} months`,
@@ -1016,12 +1017,13 @@ const REASONS_GL={
   ["Privilege<br>program","Room owners receive exclusive conditions for vacations around the world."],
   ["Capital<br>growth","Over time, the value of hotel real estate increases, bringing additional benefits."]]}
 };
-function partnersSlide(){
-  const gl=st.proj==="gl";
+function partnersSlide(){partnersInto($("s2"),st.proj==="gl")}
+/* Слайд партнёров; gl — версия Grand Life (в смешанном сборном КП WGBG + GL идёт перед расчётами GL) */
+function partnersInto(el,gl){
   const P=(gl?PARTNERS_GL:PARTNERS)[st.lang],sky=!gl&&allSky();
   const title=sky?"Wyndham Grand Batumi Gonio":P.title;
-  $("s2").classList.toggle("sky",sky);$("s2").classList.toggle("gl",gl);
-  $("s2").innerHTML=`${logo(kpObj())}<h2>${title}</h2><div class="sub">${P.sub}</div>
+  el.classList.toggle("sky",sky);el.classList.toggle("gl",gl);
+  el.innerHTML=`${logo(gl?"gl":kpObj())}<h2>${title}</h2><div class="sub">${P.sub}</div>
    <div class="ptable">${(gl?PARTNER_LOGOS_GL:PARTNER_LOGOS).map(([k,n])=>`<div class="lg"><img src="${LOGO[k]}" alt="${n}" width="410" height="100"></div>`).join("")}
    ${P.cols.map(c=>`<div class="col">${c.map(([n,t])=>`<div class="st">${n==="@Forbes"?`<img class="forbes" src="${gl&&LOGO.forbesGold||LOGO.forbes}" alt="Forbes Georgia" width="140" height="35">`:`<b>${n}</b>`}<span>${t}</span></div>`).join("")}</div>`).join("")}</div>`;
 }
@@ -1314,7 +1316,7 @@ function casaItc(){
 /* ===== Акция «Grand Life — ГД 10% — Новый год 2026» =====
    Включение: 100% оплата, ГД после оплаты 10%, срок 31.12.2026; выключение — всё обратно, как было до включения.
    Слайды: новогодняя обложка (картинка из макета), на расчёте — ленты/подарок, «Повышенный ГД*» золотом и сноска. */
-const nyOn=()=>$("nyGl").checked&&st.proj==="gl";
+const nyOn=()=>$("nyGl").checked&&$("obj").value==="gl";
 let NY_PREV=null;
 function nyApply(on){
   if(on){NY_PREV={pay:st.pay,gdfull:$("gdfull").value,deadline:$("deadline").value};
@@ -1491,7 +1493,7 @@ function render(){
   const inst=st.pay==="inst",promo=inst&&$("promo").checked&&obj!=="gl",boost=inst&&($("gdmode").value!=="std"||promo);
   const resale=fin-eff,dl=fmtDate($("deadline").value),hotel=num("hotel");
   document.querySelectorAll(".inst-only").forEach(e=>e.hidden=!inst);
-  $("promoBox").hidden=st.proj==="gl"?false:!inst;$("promoWg").hidden=st.proj==="gl";$("nyWrap").hidden=st.proj!=="gl";
+  $("promoBox").hidden=obj==="gl"?false:!inst;$("promoWg").hidden=obj==="gl";$("nyWrap").hidden=obj!=="gl";
   document.querySelectorAll(".std-only").forEach(e=>e.hidden=!inst||boost);
   document.querySelectorAll(".boost-only").forEach(e=>e.hidden=!boost||(!promo&&$("gdmode").value==="after"));
   document.body.classList.toggle("fonts-manrope",st.font==="m");document.body.classList.toggle("fonts-analog",st.font==="a");
@@ -1500,7 +1502,7 @@ function render(){
   const multi=st.mode==="multi"&&KP.length,cobj=multi?KP[0].obj:obj,same=!multi||KP.every(k=>k.obj===cobj);
   document.getElementById("s1").classList.toggle("sky",multi?KP.every(k=>k.obj==="sky"):obj==="sky");
   const cov=COVERS[cobj];
-  const objs=multi?["aqua","fc","riviera","villas","sky"].filter(o=>KP.some(k=>k.obj===o)):[];
+  const objs=multi?["aqua","fc","riviera","villas","sky","gl"].filter(o=>KP.some(k=>k.obj===o)):[];
   $("s1").classList.toggle("mcover",objs.length>1);if(objs.length<2)$("s1").classList.remove("panels","logoR");
   ["s1","s2","s4","s5"].forEach(id=>$(id).classList.toggle("gl",st.proj==="gl"));
   if(objs.length>1)multiCover(objs,L,dl);
@@ -1512,8 +1514,9 @@ function render(){
    <div class="kicker">${L.kicker}</div><h2>${esc(L.heads[+$("headline").value]).replace(/\n/g,"<br>")}</h2>
    ${dl?`<div class="deadline">${goldShape("flag",560,96)}<span>${L.until(dl)}</span></div>`:""}`;
 
-  $("s1").classList.toggle("nycover",obj==="gl"&&nyOn());
-  if(!(obj==="gl"&&nyOn()))fitCover($("s1"));cobrand($("s1"));
+  const nyc=objs.length<2&&obj==="gl"&&nyOn(); // новогодняя обложка — только у КП из одного Grand Life
+  $("s1").classList.toggle("nycover",nyc);
+  if(!nyc)fitCover($("s1"));cobrand($("s1"));
   if(st.mode==="multi")renderMulti(L);
   else{
     $("multiHost").innerHTML="";$("calcWrap").hidden=false;
@@ -1559,7 +1562,7 @@ function selectItem(i){
   syncForm();syncSeg();renderList();render();
 }
 function setMode(v){
-  st.mode=v;$("multiBox").hidden=v!=="multi";
+  st.mode=v;$("multiBox").hidden=v!=="multi";syncObjOpts();
   if(v==="multi"&&!KP.length){KP=[snap()];CUR=0}
   renderList();render();
 }
@@ -1584,17 +1587,28 @@ function renderMulti(L){
   // порядок: расчёты по всем юнитам → «Итого» → генпланы вилл/таунхаусов (перед «8 причинами»)
   const isMap=o=>o.obj==="villas"||o.obj==="riviera";
   const opt=$("optMode").checked,pmOf=o=>opt&&o.pay==="inst"&&o.promo&&o.obj!=="gl";
-  host.innerHTML=KP.map((o,i)=>(pmOf(o)?`<div class="sw" data-title="Условия покупки (акция) · вариант ${i+1}"><p class="cap"><span class="num"></span><span></span></p><div class="frame"><div class="slide partners promo"></div></div></div>`:"")+`<div class="sw" data-title="Расчёт · ${esc(NAME_IN_PRICES[o.obj]+" "+(o.unit||o.room||""))}"><p class="cap"><span class="num"></span><span class="gi"></span></p><div class="frame"><div class="slide calcslide"></div></div></div>`).join("")+
-    `<div class="sw" data-title="Итого по КП"><p class="cap"><span class="num"></span><span class="gi"></span></p><div class="frame"><div class="slide calcslide summary"></div></div></div>`+
-    KP.map(o=>(isMap(o)?`<div class="sw" data-title="Генплан · ${esc(NAME_IN_PRICES[o.obj]+" "+(o.unit||""))}"><p class="cap"><span class="num"></span><span class="mc"></span></p><div class="frame"><div class="slide mapslide"></div></div></div>`:"")+
-      `<div class="sw" data-title="Интерьер · ${esc(NAME_IN_PRICES[o.obj]+" "+(o.unit||o.room||""))}"><p class="cap"><span class="num"></span><span class="ic"></span></p><div class="frame"><div class="slide interiors"></div></div></div>`).join("");
-  const ws=[...host.children],Ms=[],seenInt=new Set(),seenMap=new Set();let c=0;
-  const pws=[],cws=KP.map(o=>{if(pmOf(o))pws.push(ws[c++]);else pws.push(null);return ws[c++]});
-  const sumW=ws[c++];let w=c;
-  KP.forEach((o,i)=>{
-    const cw=cws[i],mw=isMap(o)?ws[w++]:null,iw=ws[w++];
-    OPT=opt&&!pws[i]?i+1:0; // заголовок «Вариант №» на расчёте — только если перед ним нет слайда условий по акции
-    if(pws[i])promoInto(pws[i].querySelector(".slide"),[o],L,i+1);
+  // смешанное КП WGBG + Grand Life: сначала юниты WGBG, затем слайд партнёров GL и юниты GL
+  const mix=st.proj!=="gl"&&KP.some(k=>k.obj==="gl")&&KP.some(k=>k.obj!=="gl");
+  const ord=KP.map((o,i)=>i);if(mix)ord.sort((a,b)=>(KP[a].obj==="gl")-(KP[b].obj==="gl")||a-b);
+  const SW=(r,i,t,cap,cls)=>`<div class="sw" data-r="${r}" data-i="${i}" data-title="${t}"><p class="cap"><span class="num"></span>${cap}</p><div class="frame"><div class="slide ${cls}"></div></div></div>`;
+  const nm=o=>esc(NAME_IN_PRICES[o.obj]+" "+(o.unit||o.room||""));
+  let html="",glp=false;
+  ord.forEach(i=>{const o=KP[i];
+    if(mix&&o.obj==="gl"&&!glp){glp=true;html+=SW("glp",-1,"Партнёры Grand Life","<span></span>","partners gl")}
+    if(pmOf(o))html+=SW("pm",i,`Условия покупки (акция) · вариант ${i+1}`,"<span></span>","partners promo");
+    html+=SW("calc",i,`Расчёт · ${nm(o)}`,"<span></span>","calcslide")});
+  html+=SW("sum",-1,"Итого по КП",`<span class="gi"></span>`,"calcslide summary");
+  ord.forEach(i=>{const o=KP[i];
+    if(isMap(o))html+=SW("map",i,`Генплан · ${esc(NAME_IN_PRICES[o.obj]+" "+(o.unit||""))}`,`<span class="mc"></span>`,"mapslide");
+    html+=SW("int",i,`Интерьер · ${nm(o)}`,`<span class="ic"></span>`,"interiors")});
+  host.innerHTML=html;
+  const q=(r,i)=>host.querySelector(`.sw[data-r="${r}"][data-i="${i}"]`);
+  const Ms=[],seenInt=new Set(),seenMap=new Set();
+  {const g=q("glp",-1);if(g)partnersInto(g.querySelector(".slide"),true)}
+  ord.forEach(i=>{const o=KP[i];
+    const cw=q("calc",i),pw=q("pm",i),mw=q("map",i),iw=q("int",i);
+    OPT=opt&&!pw?i+1:0; // заголовок «Вариант №» на расчёте — только если перед ним нет слайда условий по акции
+    if(pw)promoInto(pw.querySelector(".slide"),[o],L,i+1);
     withItem(o,()=>{
       const r=calcInto(cw.querySelector(".slide"));Ms.push(r.m);
       if(mw&&seenMap.has(o.obj+"|"+o.unit))mw.hidden=true;else if(mw){seenMap.add(o.obj+"|"+o.unit);mapInto(mw.querySelector(".slide"),mw.querySelector(".mc"),mw)}
@@ -1604,7 +1618,7 @@ function renderMulti(L){
     });
   });
   OPT=0;
-  const sw=sumW,g=summaryInto(sw.querySelector(".slide"),Ms,L);
+  const sw=q("sum",-1),g=summaryInto(sw.querySelector(".slide"),Ms,L);
   sw.hidden=$("optMode").checked; // сравнение вариантов — без «Итого»
   
 }
@@ -1640,6 +1654,7 @@ function summaryInto(el,Ms,L){
     if(hotel>0)items.push({h:134,html:card(L.hotel,split(eur(hotel),P(hotel,price)))});
     items.push({h:134,html:card(L.gdAfter,split(eur(S("gdFull")),P(S("gdFull"),eff)))});
   }
+  if($("gd5").checked){const y=S("gdFull");if(y>0)items.push({h:134,html:card(L.gd5,`<div>${eur(y*5)}</div>`)})}
   const rciT=Math.round(S("rci")),itcS=Math.round(S("itc")),itcBS=Math.round(Ms.reduce((a,m)=>a+(m.itcb||0),0));
   const rciS=`<span class="big">${L.itc(rciT)}</span><span class="sm">${L.d60s}</span>`,itcSS=`<span class="big${itcBS?" hasb":""}">${itcBS?`${itcS}<em class="bonus">+${L.bonus(itcBS)}</em>`:L.itc(itcS)}</span><span class="sm">${L.itcs}</span>`;
   if(rciT>0||itcS>0)items.push({h:163,html:card(L.days,rciT>0&&itcS>0?split(rciS,itcSS):`<div>${rciT>0?rciS:itcSS}</div>`,{cls:"days"})});
@@ -1792,9 +1807,15 @@ document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",(
   b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   if(b.dataset.k==="mode")setMode(b.dataset.v);else if(b.dataset.k==="proj")setProj(b.dataset.v);else render();}));
 /* Проект: WGBG (5 объектов) или Grand Life (свой дизайн). Сборные КП — внутри одного проекта */
+/* Список объектов: в Grand Life — только GL; в WGBG — объекты WGBG, а в сборном КП ещё и Grand Life (смешанное КП) */
+function syncObjOpts(){
+  const gl=st.proj==="gl",mx=!gl&&st.mode==="multi";
+  [...$("obj").options].forEach(o=>o.hidden=gl?o.value!=="gl":o.value==="gl"&&!mx);
+  if(!gl&&!mx&&$("obj").value==="gl"){$("obj").value="aqua";$("obj").dispatchEvent(new Event("change",{bubbles:true}))}
+}
 function setProj(v){
   st.proj=v;const gl=v==="gl";document.documentElement.classList.toggle("proj-gl",gl);
-  [...$("obj").options].forEach(o=>o.hidden=gl?o.value!=="gl":o.value==="gl");
+  syncObjOpts();
   if(gl)$("promo").checked=false;else if($("nyGl").checked){$("nyGl").checked=false;nyApply(false)}
   $("obj").value=gl?"gl":"aqua";
   $("obj").dispatchEvent(new Event("change",{bubbles:true}));
